@@ -44,6 +44,19 @@
   // safe bounds, in CSS coordinates, through the existing host bridge.
   var viewport = window.visualViewport;
   var sendMetrics, previousMetrics, queued = false;
+  function fitPhone() {
+    // iOS can report a shorter visualViewport while the bottom toolbar
+    // animates. Keep the canvas at least as tall as the layout viewport.
+    // The visible bounds constrain only the controls inside the canvas.
+    var visual = viewport && viewport.scale === 1 && viewport.height > 0;
+    var top = visual ? Math.max(0, viewport.offsetTop || 0) : 0;
+    var bottom = visual ? top + viewport.height : window.innerHeight;
+    var height = Math.ceil(Math.max(document.documentElement.clientHeight || 0,
+      window.innerHeight || 0, bottom || 0));
+    if (height > 0) game.style.minHeight = height + 'px';
+    game.style.setProperty('--visible-top', top + 'px');
+    game.style.setProperty('--visible-bottom', bottom > 0 ? bottom + 'px' : '100%');
+  }
   // Keep the logo clear of the brim at tablet and wide aspect ratios.
   // Use the same crop anchor and safe bounds as MeadowLoading.Resize.
   function fitTitle(screen, area, unit, wide) {
@@ -64,8 +77,7 @@
     title.style.maxWidth = wide ? Math.max(132 * unit, screen.width * .36 - x) + 'px' : '';
   }
   function refresh() {
-    var height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
-    if (mobile && height > 0 && game.style.height !== height + 'px') game.style.height = height + 'px';
+    if (mobile) fitPhone();
     var screen = canvas.getBoundingClientRect();
     var area = safe.getBoundingClientRect();
     if (!screen.width || !screen.height) return;
@@ -99,9 +111,17 @@
   }
   refresh();
   window.addEventListener('resize', requestRefresh);
+  window.addEventListener('orientationchange', requestRefresh);
   window.addEventListener('pageshow', requestRefresh);
-  if (viewport) viewport.addEventListener('resize', requestRefresh);
-  if (window.ResizeObserver) new ResizeObserver(requestRefresh).observe(safe);
+  if (viewport) {
+    viewport.addEventListener('resize', requestRefresh);
+    viewport.addEventListener('scroll', requestRefresh);
+  }
+  if (window.ResizeObserver) {
+    var sizes = new ResizeObserver(requestRefresh);
+    sizes.observe(game);
+    sizes.observe(safe);
+  }
 
   // Boot starts at 25%. Keep the HTML artwork up until Unity's first frame,
   // even if its loader promise resolves before MeadowPlatform.Start.

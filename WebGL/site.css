@@ -1,5 +1,6 @@
 :root {
   --sky: #67bcfa;
+  --edge: #143f33;
   --pine: #2f6252;
   --cream: #fff4d8;
   --honey: #ffbf45;
@@ -12,7 +13,7 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-  background: var(--sky);
+  background: var(--edge);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -24,11 +25,12 @@ body {
 #game {
   position: fixed;
   top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   height: 100%;
-  height: 100dvh;
-  margin: auto;
+  height: max(100%, 100dvh);
+  margin: 0 auto;
 }
 @media (hover:hover) and (pointer:fine) {
   html:not(.mobile) #game {
@@ -41,7 +43,7 @@ body {
   width: 100%;
   height: 100%;
   outline: none;
-  background: var(--sky);
+  background: var(--edge);
 }
 /* Insets constrain controls only. The canvas and both artworks stay edge to edge. */
 .safe {
@@ -51,6 +53,9 @@ body {
   right: env(safe-area-inset-right, 0px);
   bottom: env(safe-area-inset-bottom, 0px);
   left: env(safe-area-inset-left, 0px);
+  /* Viewport occlusion can already include the home indicator. */
+  top: max(env(safe-area-inset-top, 0px), var(--visible-top, 0px));
+  bottom: max(env(safe-area-inset-bottom, 0px), calc(100% - var(--visible-bottom, 100%)));
 }
 #safe-area { visibility: hidden; pointer-events: none; }
 #loading {
