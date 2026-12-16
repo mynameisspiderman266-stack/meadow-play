@@ -5,9 +5,9 @@
     "packages": [
         {
             "name": "actors",
-            "hash": "18db33c733b677e7d0f4bd4b417dbaa7",
-            "crc": 3355974081,
-            "bytes": 6252689,
+            "hash": "51d2499490672f73a77fb3b7ebf0222b",
+            "crc": 2575369051,
+            "bytes": 4311508,
             "dependencies": []
         },
         {
@@ -37,8 +37,8 @@
         {
             "name": "level_meadow",
             "hash": "a40a96b2f1cd150537522d992999bd11",
-            "crc": 466968685,
-            "bytes": 142473,
+            "crc": 1423687596,
+            "bytes": 140693,
             "dependencies": [
                 "actors",
                 "meadow",

@@ -22,7 +22,25 @@
     var saved = window.localStorage.getItem('meadow.quality');
     if (saved !== null && /^[0-2]$/.test(saved)) level = parseInt(saved, 10);
   } catch (e) {}
-  config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, [1.5, 2, 4][level]);
+  // Use the same function on boot, preset changes and resize. Keep the native
+  // option available, but prevent tablet-sized canvases from taxing Smooth.
+  window.meadowPixelRatio = function (preset) {
+    var ratio = Math.min(window.devicePixelRatio || 1, [1.375, 2, 4][preset]);
+    if (mobile && preset !== 2) {
+      var pixels = canvas.clientWidth * canvas.clientHeight;
+      var budget = preset === 0 ? 720000 : 1450000;
+      if (pixels > 0) ratio = Math.min(ratio, Math.sqrt(budget / pixels));
+    }
+    return ratio;
+  };
+  config.devicePixelRatio = window.meadowPixelRatio(level);
+  window.addEventListener('resize', function () {
+    var module = window.meadowUnity && window.meadowUnity.Module;
+    if (module && module.meadowQuality) {
+      var quality = module.meadowQuality;
+      module.devicePixelRatio = quality.pixelRatio = window.meadowPixelRatio(quality.level);
+    }
+  }, true);
   // Measure the display refresh rate so the game can render on every Nth frame (60 on 120 Hz).
   (function () {
     var stamps = [];
@@ -34,6 +52,7 @@
       gaps.sort(function (a, b) { return a - b; });
       var mid = gaps[gaps.length >> 1];
       window.meadowRafHz = mid > 0 ? Math.round(1000 / mid) : 60;
+      if (window.meadowUpdatePacing) window.meadowUpdatePacing();
     }
     requestAnimationFrame(tick);
   }());
@@ -48,9 +67,13 @@
   loader.src = new URL(loaderUrl, document.baseURI).href;
   loader.onerror = failed;
   loader.onload = function () {
+    var percent = -1;
     createUnityInstance(canvas, config, function (value) {
+      var next = Math.round(value * 100);
+      if (next === percent) return;
+      percent = next;
       bar.value = value;
-      progress.textContent = '准备出发  ' + Math.round(value * 100) + '%';
+      progress.textContent = '准备出发  ' + percent + '%';
     }).then(function (instance) {
       window.meadowUnity = instance;
       loading.remove();
