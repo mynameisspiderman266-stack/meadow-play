@@ -44,6 +44,24 @@
   // safe bounds, in CSS coordinates, through the existing host bridge.
   var viewport = window.visualViewport;
   var sendMetrics, previousMetrics, queued = false;
+  var root = document.documentElement;
+  var iphone = /iPhone|iPod/i.test(navigator.userAgent);
+  function homePortraitHeight(measured) {
+    // Never assume a Safari tab, embedded browser or zoomed view owns the whole display.
+    if (!iphone || !(navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)) ||
+        (viewport && viewport.scale && Math.abs(viewport.scale - 1) > .01)) return 0;
+    var width = window.innerWidth || root.clientWidth;
+    if (!(measured > width) || window.innerHeight <= width) return 0;
+    var device = window.screen;
+    // The layout, visual and dynamic viewports can all omit one status bar.
+    // Accept only a full-width portrait screen and a small discrepancy.
+    if (device && Math.abs(device.width - width) <= 1 && device.height > measured &&
+        device.height - measured <= Math.min(100, device.height * .12)) {
+      return Math.ceil(device.height);
+    }
+    return measured;
+  }
   function fitPhone() {
     // iOS can report a shorter visualViewport while the bottom toolbar
     // animates. Keep the canvas at least as tall as the layout viewport.
@@ -53,6 +71,12 @@
     var bottom = visual ? top + viewport.height : window.innerHeight;
     var height = Math.ceil(Math.max(document.documentElement.clientHeight || 0,
       window.innerHeight || 0, bottom || 0));
+    if (iphone) {
+      var homeHeight = homePortraitHeight(height);
+      root.classList.toggle('home-portrait', homeHeight > 0);
+      root.style.setProperty('--home-height', homeHeight ? homeHeight + 'px' : '');
+      height = Math.max(height, homeHeight);
+    }
     if (height > 0) game.style.minHeight = height + 'px';
     game.style.setProperty('--visible-top', top + 'px');
     game.style.setProperty('--visible-bottom', bottom > 0 ? bottom + 'px' : '100%');
@@ -111,8 +135,21 @@
   }
   refresh();
   window.addEventListener('resize', requestRefresh);
-  window.addEventListener('orientationchange', requestRefresh);
-  window.addEventListener('pageshow', requestRefresh);
+  // On iOS the first pageshow or rotation can precede the final viewport size.
+  var settleTimer;
+  function restoreViewport() {
+    requestRefresh();
+    if (!iphone) return;
+    if (settleTimer) window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(requestRefresh, 1000);
+  }
+  window.addEventListener('orientationchange', restoreViewport);
+  window.addEventListener('pageshow', restoreViewport);
+  if (iphone && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) restoreViewport();
+    });
+  }
   if (viewport) {
     viewport.addEventListener('resize', requestRefresh);
     viewport.addEventListener('scroll', requestRefresh);
