@@ -1,8 +1,13 @@
 (function () {
   'use strict';
   var canvas = document.getElementById('unity-canvas');
+  var game = document.getElementById('game');
+  var safe = document.getElementById('safe-area');
   var loading = document.getElementById('loading');
+  var cover = document.getElementById('cover');
+  var title = document.getElementById('title');
   var progress = document.getElementById('progress');
+  var percent = document.getElementById('percent');
   var bar = document.getElementById('bar');
   var retry = document.getElementById('retry');
   var config = JSON.parse(document.getElementById('meadow-config').textContent);
@@ -16,6 +21,7 @@
   // ratio is the biggest single cost on a 3x phone screen, so it is capped before Unity starts.
   var mobile = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (mobile) document.documentElement.classList.add('mobile');
   window.meadowQualityDefault = mobile ? 0 : 2;
   var level = window.meadowQualityDefault;
   try {
@@ -33,14 +39,82 @@
     }
     return ratio;
   };
-  config.devicePixelRatio = window.meadowPixelRatio(level);
-  window.addEventListener('resize', function () {
+  // A browser can change its visible height as toolbars retract. Let Unity
+  // match its drawing buffer to the actual canvas and send only controls'
+  // safe bounds, in CSS coordinates, through the existing host bridge.
+  var viewport = window.visualViewport;
+  var sendMetrics, previousMetrics, queued = false;
+  // Keep the logo clear of the brim at tablet and wide aspect ratios.
+  // Use the same crop anchor and safe bounds as MeadowLoading.Resize.
+  function fitTitle(screen, area, unit, wide) {
+    var x = area.left - screen.left + 24 * unit;
+    var y = area.top - screen.top + 12 * unit + Math.min(44 * unit, Math.max(16 * unit, .04 * area.height));
+    var visible = Math.min(1, 2 * screen.height / (3 * screen.width));
+    var h = Math.min(170 * unit, area.height * .20);
+    var focus = .47;
+    if (!wide) {
+      var brim = screen.height * (.47 - .16 / visible);
+      h = Math.min(h, Math.max(48 * unit, brim - y - 12 * unit));
+      if (visible < 1 && y + 48 * unit > brim) {
+        focus = Math.max(0, Math.min(.47, (.31 - visible * (y + 60 * unit) / screen.height) / (1 - visible)));
+      }
+    }
+    cover.style.objectPosition = '60% ' + (focus * 100) + '%';
+    title.style.maxHeight = h + 'px';
+    title.style.maxWidth = wide ? Math.max(132 * unit, screen.width * .36 - x) + 'px' : '';
+  }
+  function refresh() {
+    var height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
+    if (mobile && height > 0 && game.style.height !== height + 'px') game.style.height = height + 'px';
+    var screen = canvas.getBoundingClientRect();
+    var area = safe.getBoundingClientRect();
+    if (!screen.width || !screen.height) return;
+    var unit = Math.min(screen.width / 390, screen.height / 660);
+    var wide = screen.width > screen.height;
+    game.style.setProperty('--u', unit + 'px');
+    game.classList.toggle('landscape', wide);
+    if (loading.isConnected) fitTitle(screen, area, unit, wide);
     var module = window.meadowUnity && window.meadowUnity.Module;
     if (module && module.meadowQuality) {
       var quality = module.meadowQuality;
       module.devicePixelRatio = quality.pixelRatio = window.meadowPixelRatio(quality.level);
+    } else {
+      config.devicePixelRatio = window.meadowPixelRatio(level);
     }
-  }, true);
+    if (!sendMetrics || !area.width || !area.height) return;
+    var metrics = JSON.stringify({
+      width: screen.width, height: screen.height,
+      left: area.left - screen.left, top: area.top - screen.top,
+      right: area.right - screen.left, bottom: area.bottom - screen.top
+    });
+    if (metrics !== previousMetrics) {
+      previousMetrics = metrics;
+      sendMetrics(metrics);
+    }
+  }
+  function requestRefresh() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; refresh(); });
+  }
+  refresh();
+  window.addEventListener('resize', requestRefresh);
+  window.addEventListener('pageshow', requestRefresh);
+  if (viewport) viewport.addEventListener('resize', requestRefresh);
+  if (window.ResizeObserver) new ResizeObserver(requestRefresh).observe(safe);
+
+  // Boot starts at 25%. Keep the HTML artwork up until Unity's first frame,
+  // even if its loader promise resolves before MeadowPlatform.Start.
+  function reveal() {
+    if (window.meadowUnity && sendMetrics) requestAnimationFrame(function () { loading.remove(); });
+  }
+  window.meadowObserveViewport = function (listener) {
+    sendMetrics = listener;
+    previousMetrics = null;
+    refresh();
+    reveal();
+    return function () { if (sendMetrics === listener) sendMetrics = null; };
+  };
   // Measure the display refresh rate so the game can render on every Nth frame (60 on 120 Hz).
   (function () {
     var stamps = [];
@@ -60,23 +134,26 @@
   function failed(error) {
     console.error(error);
     progress.textContent = '暂时没能进入草原，请重新加载。';
-    bar.hidden = true;
+    loading.classList.add('error');
     retry.hidden = false;
   }
   var loader = document.createElement('script');
   loader.src = new URL(loaderUrl, document.baseURI).href;
   loader.onerror = failed;
   loader.onload = function () {
-    var percent = -1;
+    var latest = -1;
     createUnityInstance(canvas, config, function (value) {
-      var next = Math.round(value * 100);
-      if (next === percent) return;
-      percent = next;
-      bar.value = value;
-      progress.textContent = '准备出发  ' + percent + '%';
+      var next = Math.min(25, Math.round(value * 25));
+      if (!(next > latest)) return;
+      latest = next;
+      bar.style.setProperty('--progress', next + '%');
+      bar.setAttribute('aria-valuenow', next);
+      progress.textContent = '正在牵回小羊…';
+      percent.textContent = next + '%';
     }).then(function (instance) {
       window.meadowUnity = instance;
-      loading.remove();
+      reveal();
+      if (!sendMetrics) setTimeout(function () { loading.remove(); }, 3000);
     }).catch(failed);
   };
   document.body.appendChild(loader);

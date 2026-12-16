@@ -1,23 +1,180 @@
-:root{--pine:#154044;--honey:#ffbb43;--paper:#fff4da}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--pine);touch-action:none}
-body{display:flex;align-items:center;justify-content:center;font-family:system-ui,"Microsoft YaHei",sans-serif}
-#game{position:relative;width:min(100vw,46.21vh);height:100vh;height:100dvh}
-@media(max-width:600px) and (orientation:portrait){#game{width:100vw}}
-#unity-canvas{width:100%;height:100%;display:block;outline:none;background:var(--paper)}
-#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--pine);padding:16px;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#fffaf0 3%,var(--paper) 65%,#ffdf9a)}
-#loading:before,#loading:after{content:"";position:absolute;z-index:-1;width:158%;height:35%;bottom:-21%;left:-76%;border-radius:50%;background:#8db6a1;transform:rotate(11deg)}
-#loading:after{bottom:-23%;left:0;background:var(--pine);transform:rotate(-12deg)}
-.crest{width:clamp(68px,12vh,106px);margin-bottom:12px}
-#loading strong{font:800 clamp(30px,9vw,42px)/1.3 "Songti SC",SimSun,serif;letter-spacing:.13em;padding-left:.13em}
-.subtitle{font:bold 11px/2 Georgia,serif;letter-spacing:.24em;padding-left:.24em}
-.subtitle:before,.subtitle:after{content:"";display:inline-block;width:24px;height:2px;background:var(--honey);vertical-align:middle;margin:0 10px}
-#progress{font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
-#bar{appearance:none;-webkit-appearance:none;margin:clamp(20px,6vh,52px) 0 10px;width:min(74%,270px);height:10px;border:2px solid var(--pine);border-radius:9px;overflow:hidden;background:var(--pine);accent-color:var(--honey)}
-#bar::-webkit-progress-bar{background:var(--pine)}
-#bar::-webkit-progress-value{background:var(--honey);border-radius:9px}
-#bar::-moz-progress-bar{background:var(--honey);border-radius:9px}
-#retry{margin-top:18px;border:2px solid var(--pine);border-radius:18px 5px;padding:12px 32px;color:var(--pine);background:var(--honey);font:inherit;font-weight:bold;cursor:pointer;box-shadow:0 3px var(--pine)}
-#retry:active{transform:translateY(2px);box-shadow:0 1px var(--pine)}
-#retry[hidden]{display:none}
-@media(max-height:420px){.crest,#loading:before,#loading:after{display:none}}
-noscript{position:fixed;inset:35% 0;text-align:center;color:var(--pine);background:var(--paper)}
+:root {
+  --sky: #67bcfa;
+  --pine: #2f6252;
+  --cream: #fff4d8;
+  --honey: #ffbf45;
+  --u: min(0.25641vw, 0.15152vh);
+}
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: var(--sky);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#game {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  height: 100dvh;
+  margin: auto;
+}
+@media (hover:hover) and (pointer:fine) {
+  html:not(.mobile) #game {
+    width: min(100%, 46.21vh);
+    width: min(100%, 46.21dvh);
+  }
+}
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  background: var(--sky);
+}
+/* Insets constrain controls only. The canvas and both artworks stay edge to edge. */
+.safe {
+  position: absolute;
+  inset: 0;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+}
+#safe-area { visibility: hidden; pointer-events: none; }
+#loading {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(var(--sky), #c8ebf9 55%, #86bf56);
+}
+#cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 47%;
+}
+#title {
+  position: absolute;
+  top: calc(12 * var(--u) + clamp(16 * var(--u), 4%, 44 * var(--u)));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(82%, 380 * var(--u));
+  max-height: min(20%, 170 * var(--u));
+  object-fit: contain;
+  object-position: center top;
+  font: 900 calc(40 * var(--u))/1.2 system-ui, sans-serif;
+  text-align: center;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--pine);
+}
+#game.landscape #title {
+  left: calc(24 * var(--u));
+  width: min(82%, 290 * var(--u));
+  transform: none;
+  object-position: left top;
+}
+/* Match the Unity loading layout, using one unit per point at 390 px. */
+#footer {
+  position: absolute;
+  width: min(78%, 340 * var(--u));
+  bottom: calc(90 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  height: 0;
+}
+#footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-120 * var(--u));
+  left: -100vw;
+  right: -100vw;
+  height: 100vh;
+  background: linear-gradient(rgba(7,52,49,0), rgba(7,52,49,.86) calc(180 * var(--u)));
+}
+#bar {
+  --progress: 0%;
+  position: absolute;
+  top: calc(-7 * var(--u));
+  width: 100%;
+  height: calc(14 * var(--u));
+  border-radius: 999px;
+  background: var(--cream);
+}
+#track {
+  position: absolute;
+  inset: calc(2 * var(--u));
+  background: var(--pine);
+  border-radius: inherit;
+}
+/* The cap is always one diameter wide. Only the middle grows. */
+#extent { height: 100%; width: calc(100% - 10 * var(--u)); border-radius: inherit; }
+#fill { height: 100%; width: calc(10 * var(--u) + var(--progress)); border-radius: inherit; background: var(--honey); }
+#bar[aria-valuenow="0"] #fill { display: none; }
+#steps {
+  position: absolute;
+  bottom: calc(100% - 2 * var(--u));
+  left: calc(7 * var(--u));
+  right: calc(7 * var(--u));
+}
+#lamb {
+  position: absolute;
+  bottom: 0;
+  left: var(--progress);
+  transform: translateX(-50%);
+  width: calc(44 * var(--u));
+  height: calc(38 * var(--u));
+}
+#status {
+  position: absolute;
+  top: calc(13 * var(--u));
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(16 * var(--u));
+  font-weight: 700;
+  line-height: calc(26 * var(--u));
+}
+#percent { font-size: calc(17 * var(--u)); font-variant-numeric: tabular-nums; }
+#tip {
+  position: absolute;
+  top: calc(46 * var(--u));
+  text-align: center;
+  width: 100%;
+  color: var(--cream);
+  font-size: calc(13 * var(--u));
+  line-height: calc(26 * var(--u));
+}
+#retry {
+  position: absolute;
+  top: calc(25 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  padding: calc(12 * var(--u)) calc(32 * var(--u));
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--honey);
+  color: #583018;
+  font: 700 calc(17 * var(--u))/1.2 system-ui, sans-serif;
+  box-shadow: 0 3px var(--pine);
+}
+#retry:active { transform: translate(-50%, 2px); }
+#loading.error #status { top: calc(-12 * var(--u)); justify-content: center; }
+#loading.error #bar, #loading.error #tip, #loading.error #percent { display: none; }
+noscript { position: fixed; inset: 35% 0; text-align: center; color: var(--pine); background: var(--cream); }

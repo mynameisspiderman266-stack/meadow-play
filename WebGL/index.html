@@ -3,30 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#fff4da">
+  <meta name="theme-color" content="#67bcfa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="风过牧野">
   <meta name="description" content="沿着山间小径，寻找跑散的小羊。">
   <title>风过牧野</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png">
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
   <main id="game" aria-label="风过牧野游戏">
     <canvas id="unity-canvas" width="390" height="844" tabindex="0" aria-label="游戏画面"></canvas>
-    <div id="loading" role="status" aria-live="polite">
-      <svg class="crest" aria-hidden="true" viewBox="0 0 108 100" fill="currentColor">
-        <path d="M54 3 94 20v27Q94 76 54 97 14 76 14 47V20Z"/>
-        <path d="M54 10 88 24v23Q88 72 54 90 20 72 20 47V24Z" fill="none" stroke="#ffbb43" stroke-width="2"/>
-        <path fill="#fff4da" d="M33 46q-10-7-3-16 3-4 10-3 5-11 16-6 10-4 15 7 13 0 10 12-2 6-8 7-4-7-11-5-6 6-15 1-8-3-14 3Z"/>
-        <path fill="#ffbb43" d="M27 49q10-4 15 2-7 10-15-2M81 49q-10-4-15 2 7 10 15-2M51 57q3-1 6 0l-3 4ZM54 70l5 7-5 6-5-6Z"/>
-        <g fill="none" stroke="#fff4da" stroke-width="3" stroke-linecap="round">
-          <path d="M43 57q2 10 11 10t11-10M48 51v2m12-2v2"/>
-        </g>
-        <path fill="#ffbb43" d="m2 31 4-2 2-6 2 6 4 2-4 2-2 6-2-6Zm92 31 4-2 3-8 2 8 5 2-5 2-2 7-3-7Z"/>
-      </svg>
-      <strong>风过牧野</strong>
-      <span class="subtitle" aria-hidden="true">MEADOW RUN</span>
-      <progress id="bar" max="1" value="0" aria-label="游戏加载进度"></progress>
-      <span id="progress">准备出发…</span>
-      <button id="retry" hidden>重新加载</button>
+    <div id="safe-area" class="safe" aria-hidden="true"></div>
+    <div id="loading">
+      <img id="cover" alt="" src="meadow-cover.jpg" fetchpriority="high">
+      <div class="safe">
+        <img id="title" src="meadow-title.png" alt="风过牧野" fetchpriority="high">
+        <div id="footer">
+          <div id="bar" role="progressbar" aria-label="游戏加载进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+            <div id="track"><div id="extent"><div id="fill"></div></div></div>
+            <div id="steps">
+              <!-- Same 44×38 geometry as MeadowLoadingLamb in Boot. -->
+              <svg id="lamb" viewBox="0 0 44 38" aria-hidden="true">
+                <ellipse cx="22" cy="37" rx="14" ry="1" fill="#573012" fill-opacity="0.314"/>
+                <ellipse cx="14" cy="31" rx="2.2" ry="5.2" fill="#4c2c20" transform="rotate(-8 14 31)"/>
+                <ellipse cx="24" cy="31" rx="2.2" ry="5.2" fill="#4c2c20" transform="rotate(18 24 31)"/>
+                <ellipse cx="8" cy="30" rx="2.4" ry="6" fill="#a7653f" transform="rotate(52 8 30)"/>
+                <ellipse cx="4" cy="33" rx="2.3" ry="2.6" fill="#4c2c20" transform="rotate(52 4 33)"/>
+                <ellipse cx="30" cy="29" rx="2.4" ry="5.9" fill="#a7653f" transform="rotate(-56 30 29)"/>
+                <ellipse cx="34" cy="32" rx="2.4" ry="2.8" fill="#4c2c20" transform="rotate(-56 34 32)"/>
+                <ellipse cx="4.8" cy="17" rx="4" ry="3" fill="#fff6de" transform="rotate(30 4.8 17)"/>
+                <ellipse cx="18" cy="23" rx="12" ry="9" fill="#efcfa3"/>
+                <ellipse cx="11" cy="24" rx="5.7" ry="6" fill="#efcfa3"/>
+                <ellipse cx="24" cy="25" rx="6.2" ry="6" fill="#efcfa3"/>
+                <ellipse cx="11" cy="20" rx="7" ry="7" fill="#fff6de"/>
+                <ellipse cx="16" cy="16" rx="7" ry="6" fill="#fff6de"/>
+                <ellipse cx="21" cy="15" rx="6" ry="6" fill="#fff6de"/>
+                <ellipse cx="18" cy="22" rx="9" ry="7" fill="#fff6de"/>
+                <ellipse cx="24" cy="19" rx="8" ry="7" fill="#fff6de"/>
+                <ellipse cx="27" cy="21" rx="2" ry="7" fill="#d64a25" transform="rotate(-33 27 21)"/>
+                <ellipse cx="29" cy="27" rx="2.7" ry="2.7" fill="#ffc234"/>
+                <ellipse cx="37" cy="11" rx="5.8" ry="2.8" fill="#4c2c20" transform="rotate(-28 37 11)"/>
+                <ellipse cx="33" cy="15" rx="8.4" ry="9.1" fill="#a7653f" transform="rotate(-23 33 15)"/>
+                <ellipse cx="36" cy="19" rx="6.5" ry="4.9" fill="#dd9c69"/>
+                <ellipse cx="41" cy="17.2" rx="2" ry="1.35" fill="#4c2c20" transform="rotate(-8 41 17.2)"/>
+                <ellipse cx="33.5" cy="14.4" rx="1.9" ry="2.5" fill="#4c2c20" transform="rotate(-4 33.5 14.4)"/>
+                <ellipse cx="34" cy="13.4" rx=".8" ry=".9" fill="#fffff9"/>
+                <ellipse cx="31.5" cy="18.7" rx="2.1" ry="1.1" fill="#f69b76"/>
+                <ellipse cx="25" cy="8.5" rx="5" ry="5" fill="#fff6de"/>
+                <ellipse cx="30" cy="6" rx="5" ry="5" fill="#fffff9"/>
+                <ellipse cx="35" cy="6" rx="4.8" ry="4.8" fill="#fff6de"/>
+                <ellipse cx="38" cy="8" rx="3.7" ry="3.6" fill="#fff6de"/>
+                <ellipse cx="26" cy="11" rx="5.1" ry="4.9" fill="#fff6de"/>
+                <ellipse cx="22" cy="14" rx="6.1" ry="3.2" fill="#a7653f" transform="rotate(18 22 14)"/>
+                <ellipse cx="21" cy="14.5" rx="4.4" ry="1.6" fill="#f69b76" transform="rotate(18 21 14.5)"/>
+              </svg>
+            </div>
+          </div>
+          <div id="status" role="status">
+            <span id="progress">准备出发…</span><span id="percent">0%</span>
+          </div>
+          <div id="tip">左右滑动换道，轻点或上滑起跳</div>
+          <button id="retry" hidden>重新加载</button>
+        </div>
+      </div>
     </div>
   </main>
   <noscript>请开启浏览器的 JavaScript 后进入草原。</noscript>
