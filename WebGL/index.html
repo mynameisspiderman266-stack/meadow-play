@@ -9,10 +9,46 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="风过牧野">
   <meta name="description" content="沿着山间小径，寻找跑散的小羊。">
-  <title>风过牧野</title>
+  <title>Meadow Run</title>
+  <script id="meadow-language">
+  (function () {
+    var key = 'meadow.language';
+    function supported(value) {
+      var code = String(value || '').trim().toLowerCase().split(/[-_]/)[0];
+      return code === 'zh' || code === 'en' ? code : '';
+    }
+    var url = new URL(window.location.href);
+    var lang = supported(url.searchParams.get('lang'));
+    if (!lang) {
+      try { lang = supported(window.localStorage.getItem(key)); } catch (e) {}
+    }
+    function apply(code) {
+      window.meadowLanguage = code;
+      var en = code === 'en';
+      document.documentElement.lang = en ? 'en' : 'zh-CN';
+      document.title = en ? 'Meadow Run' : '风过牧野';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = document.title;
+      document.querySelector('meta[name="description"]').content = en ?
+        'Run through the hills and bring the flock home.' : '沿着山间小径，寻找跑散的小羊。';
+    }
+    apply(lang || (supported(navigator.language || (navigator.languages || [])[0]) === 'zh' ? 'zh' : 'en'));
+    window.meadowChooseLanguage = function (code) {
+      if (code !== 'en' && code !== 'zh') return;
+      apply(code);
+      document.getElementById('game').setAttribute('aria-label', document.title);
+      document.getElementById('unity-canvas').setAttribute('aria-label', code === 'en' ? 'Game screen' : '游戏画面');
+      try { window.localStorage.setItem(key, code); } catch (e) {}
+      try {
+        var current = new URL(window.location.href);
+        current.searchParams.set('lang', code);
+        window.history.replaceState(window.history.state, '', current.href);
+      } catch (e) {}
+    };
+  }());
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="site.css?v=20261216-093">
+  <link rel="stylesheet" href="site.css?v=20261221-094">
 </head>
 <body>
   <main id="game" aria-label="风过牧野游戏">
@@ -21,7 +57,7 @@
     <div id="loading">
       <img id="cover" alt="" src="meadow-cover.jpg" fetchpriority="high">
       <div class="safe">
-        <img id="title" src="meadow-title.png" alt="风过牧野" fetchpriority="high">
+        <img id="title" alt="" fetchpriority="high">
         <div id="footer">
           <div id="bar" role="progressbar" aria-label="游戏加载进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
             <div id="track"><div id="extent"><div id="fill"></div></div></div>
@@ -72,8 +108,25 @@
       </div>
     </div>
   </main>
-  <noscript>请开启浏览器的 JavaScript 后进入草原。</noscript>
+  <script id="meadow-first-frame">
+  (function () {
+    var en = window.meadowLanguage === 'en';
+    function id(name) { return document.getElementById(name); }
+    id('title').src = en ? "meadow-title-en.png" : "meadow-title.png";
+    id('title').alt = document.title;
+    if (en) {
+      id('game').setAttribute('aria-label', document.title);
+      id('unity-canvas').setAttribute('aria-label', 'Game screen');
+      id('bar').setAttribute('aria-label', 'Loading progress');
+      id('progress').textContent = 'Getting ready…';
+      id('tip').textContent = 'Swipe to switch lanes. Tap to jump.';
+      id('retry').textContent = 'Reload';
+    }
+    id('loading').style.visibility = 'visible';
+  }());
+  </script>
+  <noscript>Enable JavaScript to play.<br>请开启浏览器的 JavaScript 后进入草原。</noscript>
   <script id="meadow-config" type="application/json">{"loaderUrl":"Build/WebGL.loader.js","dataUrl":"Build/WebGL.data.unityweb","frameworkUrl":"Build/WebGL.framework.js.unityweb","codeUrl":"Build/WebGL.wasm.unityweb","streamingAssetsUrl":"StreamingAssets","companyName":"DefaultCompany","productName":"motionTest","productVersion":"0.4.0"}</script>
-  <script src="site.js?v=20261216-093" defer></script>
+  <script src="site.js?v=20261221-094" defer></script>
 </body>
 </html>

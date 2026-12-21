@@ -18,7 +18,7 @@ html, body {
   text-size-adjust: 100%;
 }
 body {
-  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: system-ui, sans-serif;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -78,6 +78,7 @@ html.home-portrait #game {
 }
 #safe-area { visibility: hidden; pointer-events: none; }
 #loading {
+  visibility: hidden;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -163,6 +164,7 @@ html.home-portrait #game {
   width: calc(44 * var(--u));
   height: calc(38 * var(--u));
 }
+#tip, #status { white-space: nowrap; }
 #status {
   position: absolute;
   top: calc(13 * var(--u));

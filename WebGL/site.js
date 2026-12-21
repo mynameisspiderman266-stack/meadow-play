@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var english = window.meadowLanguage === 'en';
   var canvas = document.getElementById('unity-canvas');
   var game = document.getElementById('game');
   var safe = document.getElementById('safe-area');
@@ -11,11 +12,14 @@
   var bar = document.getElementById('bar');
   var retry = document.getElementById('retry');
   var config = JSON.parse(document.getElementById('meadow-config').textContent);
-  var loaderUrl = config.loaderUrl;
+  // The Unity file names are stable across releases. Never mix an old player
+  // with this page's language bridge after a cached visit.
+  var version = '?v=20261221-094';
+  var loaderUrl = config.loaderUrl + version;
   delete config.loaderUrl;
   // Every URL resolves next to index.html; works at a domain root or in a subdirectory.
   ['dataUrl', 'frameworkUrl', 'codeUrl', 'streamingAssetsUrl'].forEach(function (key) {
-    config[key] = new URL(config[key], document.baseURI).href;
+    config[key] = new URL(config[key], document.baseURI).href + (key === 'streamingAssetsUrl' ? '' : version);
   });
   // Quality preset (2026-10-27): 0 流畅 / 1 均衡 / 2 精致. Phones default to 流畅. The canvas pixel
   // ratio is the biggest single cost on a 3x phone screen, so it is capped before Unity starts.
@@ -190,7 +194,7 @@
   retry.addEventListener('click', function () { window.location.reload(); });
   function failed(error) {
     console.error(error);
-    progress.textContent = '暂时没能进入草原，请重新加载。';
+    progress.textContent = english ? 'Load failed. Try again.' : '暂时没能进入草原，请重新加载。';
     loading.classList.add('error');
     retry.hidden = false;
   }
@@ -205,7 +209,7 @@
       latest = next;
       bar.style.setProperty('--progress', next + '%');
       bar.setAttribute('aria-valuenow', next);
-      progress.textContent = '正在牵回小羊…';
+      progress.textContent = english ? 'Gathering sheep…' : '正在牵回小羊…';
       percent.textContent = next + '%';
     }).then(function (instance) {
       window.meadowUnity = instance;
