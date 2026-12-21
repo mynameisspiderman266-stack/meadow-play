@@ -37,6 +37,7 @@
       apply(code);
       document.getElementById('game').setAttribute('aria-label', document.title);
       document.getElementById('unity-canvas').setAttribute('aria-label', code === 'en' ? 'Game screen' : '游戏画面');
+      document.getElementById('unity-canvas').setAttribute('aria-describedby', 'privacy-' + code);
       try { window.localStorage.setItem(key, code); } catch (e) {}
       try {
         var current = new URL(window.location.href);
@@ -46,13 +47,16 @@
     };
   }());
   </script>
+  <script src="yoyo-ops.js" data-project="meadow" defer></script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="site.css?v=20261221-094">
+  <link rel="stylesheet" href="site.css?v=20261221-096">
 </head>
 <body>
   <main id="game" aria-label="风过牧野游戏">
-    <canvas id="unity-canvas" width="390" height="844" tabindex="0" aria-label="游戏画面"></canvas>
+    <canvas id="unity-canvas" width="390" height="844" tabindex="0" aria-label="游戏画面" aria-describedby="privacy-zh"></canvas>
+    <p id="privacy-zh" lang="zh-CN" hidden>YoYo Game Lab 使用腾讯云上海节点分析游戏体验。仅用本页随机会话编号关联匿名游戏事件，记录语言、来源类别、设备大类和关卡，不收集姓名或联系方式。原始事件最多保存约 30 天。可在游戏设置中关闭或恢复本机统计，遵循浏览器的 DNT 和 GPC 隐私设置。</p>
+    <p id="privacy-en" lang="en" hidden>YoYo Game Lab uses Tencent Cloud in Shanghai to analyze gameplay. A random ID links anonymous events on this page only. We log language, source type, device type and level. We collect no names or contact details. Raw events are kept for up to 30 days. You can turn analytics off or on in Settings. We respect DNT and GPC.</p>
     <div id="safe-area" class="safe" aria-hidden="true"></div>
     <div id="loading">
       <img id="cover" alt="" src="meadow-cover.jpg" fetchpriority="high">
@@ -117,6 +121,7 @@
     if (en) {
       id('game').setAttribute('aria-label', document.title);
       id('unity-canvas').setAttribute('aria-label', 'Game screen');
+      id('unity-canvas').setAttribute('aria-describedby', 'privacy-en');
       id('bar').setAttribute('aria-label', 'Loading progress');
       id('progress').textContent = 'Getting ready…';
       id('tip').textContent = 'Swipe to switch lanes. Tap to jump.';
@@ -127,6 +132,6 @@
   </script>
   <noscript>Enable JavaScript to play.<br>请开启浏览器的 JavaScript 后进入草原。</noscript>
   <script id="meadow-config" type="application/json">{"loaderUrl":"Build/WebGL.loader.js","dataUrl":"Build/WebGL.data.unityweb","frameworkUrl":"Build/WebGL.framework.js.unityweb","codeUrl":"Build/WebGL.wasm.unityweb","streamingAssetsUrl":"StreamingAssets","companyName":"DefaultCompany","productName":"motionTest","productVersion":"0.4.0"}</script>
-  <script src="site.js?v=20261221-094" defer></script>
+  <script src="site.js?v=20261221-096" defer></script>
 </body>
 </html>

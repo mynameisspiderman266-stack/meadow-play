@@ -1,5 +1,33 @@
 (function () {
   'use strict';
+  // The shared SDK owns visit, consent persistence, delivery and session state.
+  // Nothing is buffered here. Never replay events when a player opts back in.
+  function protectedBrowser() {
+    return navigator.globalPrivacyControl === true ||
+      [navigator.doNotTrack, window.doNotTrack, navigator.msDoNotTrack].some(function (v) {
+        return String(v) === '1' || v === 'yes';
+      });
+  }
+  window.meadowPreference = function (change) {
+    try {
+      if (protectedBrowser()) return 2;
+      var ops = window.YoYoOps;
+      if (!ops || typeof ops.enabled !== 'boolean' || typeof ops.setEnabled !== 'function') return -1;
+      if (change === 0 || change === 1) ops.setEnabled(change === 1);
+      return ops.enabled ? 1 : 0;
+    } catch (ignored) { return -1; }
+  };
+  window.meadowTrack = function (name, stage) {
+    try {
+      if (protectedBrowser() || !window.YoYoOps || window.YoYoOps.enabled !== true) return;
+      if (name === 'ready' || (name === 'load_error' && !stage)) {
+        window.YoYoOps.track(name);
+      } else if (Number.isInteger(stage) && stage > 0 && stage <= 999 &&
+                 ['start','win','fail','retry','quit','sheep','load_error'].indexOf(name) !== -1) {
+        window.YoYoOps.track(name, {stage: stage});
+      }
+    } catch (ignored) {}
+  };
   var english = window.meadowLanguage === 'en';
   var canvas = document.getElementById('unity-canvas');
   var game = document.getElementById('game');
@@ -14,7 +42,7 @@
   var config = JSON.parse(document.getElementById('meadow-config').textContent);
   // The Unity file names are stable across releases. Never mix an old player
   // with this page's language bridge after a cached visit.
-  var version = '?v=20261221-094';
+  var version = '?v=20261221-096';
   var loaderUrl = config.loaderUrl + version;
   delete config.loaderUrl;
   // Every URL resolves next to index.html; works at a domain root or in a subdirectory.
@@ -192,7 +220,11 @@
     requestAnimationFrame(tick);
   }());
   retry.addEventListener('click', function () { window.location.reload(); });
+  var loaderFailed = false;
   function failed(error) {
+    if (loaderFailed) return;
+    loaderFailed = true;
+    window.meadowTrack('load_error', 0);
     console.error(error);
     progress.textContent = english ? 'Load failed. Try again.' : '暂时没能进入草原，请重新加载。';
     loading.classList.add('error');
@@ -201,7 +233,7 @@
   var loader = document.createElement('script');
   loader.src = new URL(loaderUrl, document.baseURI).href;
   loader.onerror = failed;
-  loader.onload = function () {
+  function launch() {
     var latest = -1;
     createUnityInstance(canvas, config, function (value) {
       var next = Math.min(25, Math.round(value * 25));
@@ -216,6 +248,9 @@
       reveal();
       if (!sendMetrics) setTimeout(function () { loading.remove(); }, 3000);
     }).catch(failed);
+  }
+  loader.onload = function () {
+    try { launch(); } catch (error) { failed(error); }
   };
   document.body.appendChild(loader);
 }());
