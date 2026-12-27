@@ -26,7 +26,7 @@
       window.meadowLanguage = code;
       var en = code === 'en';
       document.documentElement.lang = en ? 'en' : 'zh-CN';
-      document.title = en ? 'Meadow Run' : '风过牧野';
+      document.title = (window.YoYoOps && window.YoYoOps.internal ? '[TEST] ' : '') + (en ? 'Meadow Run' : '风过牧野');
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = document.title;
       document.querySelector('meta[name="description"]').content = en ?
         'Run through the hills and bring the flock home.' : '沿着山间小径，寻找跑散的小羊。';
@@ -47,7 +47,7 @@
     };
   }());
   </script>
-  <script src="yoyo-ops.js" data-project="meadow" defer></script>
+  <script src="yoyo-ops.js?v=efd86b74bc25" data-project="meadow" integrity="sha256-79hrdLwlmNyC/rRHU8SHoFPQyKdUtwp/V1LrM4pW1dc=" defer></script>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="apple-touch-icon.png">
   <link rel="stylesheet" href="site.css?v=20261221-096">
@@ -132,6 +132,6 @@
   </script>
   <noscript>Enable JavaScript to play.<br>请开启浏览器的 JavaScript 后进入草原。</noscript>
   <script id="meadow-config" type="application/json">{"loaderUrl":"Build/WebGL.loader.js","dataUrl":"Build/WebGL.data.unityweb","frameworkUrl":"Build/WebGL.framework.js.unityweb","codeUrl":"Build/WebGL.wasm.unityweb","streamingAssetsUrl":"StreamingAssets","companyName":"DefaultCompany","productName":"motionTest","productVersion":"0.4.0"}</script>
-  <script src="site.js?v=20261221-096" defer></script>
+  <script src="site.js?v=20261227-097" defer></script>
 </body>
 </html>

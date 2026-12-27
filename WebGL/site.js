@@ -10,7 +10,7 @@
   }
   window.meadowPreference = function (change) {
     try {
-      if (protectedBrowser()) return 2;
+      if (protectedBrowser() || (window.YoYoOps && window.YoYoOps.restricted)) return 2;
       var ops = window.YoYoOps;
       if (!ops || typeof ops.enabled !== 'boolean' || typeof ops.setEnabled !== 'function') return -1;
       if (change === 0 || change === 1) ops.setEnabled(change === 1);

@@ -10,13 +10,28 @@
       : location.origin === 'https://mynameisspiderman266-stack.github.io' &&
         location.pathname.startsWith('/' + project + '-play/');
     const url = 'https://www.yoyofruitshop.com/api/stats';
-    const key = 'yoyo.no-stats.' + project, sources = ['portal','youtube','xiaohongshu'];
+    const key = 'yoyo.no-stats.' + project, sources = ['youtube','xiaohongshu','bilibili','douyin'];
     const params = new URLSearchParams(location.search);
-    const src = [params.get('src'),params.get('utm_source')].find(x=>sources.includes(x)) || 'other';
+    // An internal browser never makes a production request, including on the exit page.
+    const testKey='yoyo.internal.v1', modes=params.getAll('yoyo_test');
+    const automated=navigator.webdriver===true&&location.protocol==='https:';
+    let internal=automated||modes.length>0;
+    try {
+      if(modes.length) {
+        if(modes.length===1&&modes[0]==='0')localStorage.removeItem(testKey);
+        else localStorage.setItem(testKey,'1');
+      } else if(localStorage.getItem(testKey)==='1') internal=true;
+    } catch {}
+    if(internal&&document.title&&!document.title.startsWith('[TEST] '))document.title='[TEST] '+document.title;
+    const normalize=s=>String(s||'').trim().toLowerCase();
+    const direct=normalize(params.get('src')),utm=normalize(params.get('utm_source'));
+    const via=direct==='portal'&&project!=='portal';
+    const channel=[utm,direct].find(x=>sources.includes(x));
+    const src=via?(channel?'portal_'+channel:'portal'):(channel||'other');
     const once = new Set(), allowed = new Set(['visit','ready','load_error', ...metrics[project]]);
     let optedOut = false;
     try { optedOut = localStorage.getItem(key) === '1'; } catch {}
-    const restricted = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+    const restricted = () => internal || navigator.globalPrivacyControl === true || [navigator.doNotTrack,window.doNotTrack].some(v=>v==='1'||v==='yes');
     const enabled = () => !optedOut && !restricted();
     let sid='', seq=0, queue=[], timer=0;
     const clear = () => {clearTimeout(timer);timer=0;queue=[];sid='';seq=0;once.clear()};
@@ -45,8 +60,9 @@
         else if (!timer) timer=setTimeout(flush,750);
       } catch {}
     }
-    window.YoYoOps=Object.freeze({track,get enabled(){return enabled()},get restricted(){return restricted()},
+    window.YoYoOps=Object.freeze({track,get enabled(){return enabled()},get restricted(){return restricted()},get internal(){return internal},
       setEnabled(value) {
+        if(internal)return false;
         const before=enabled();
         optedOut=value!==true;
         try { if(optedOut)localStorage.setItem(key,'1');else localStorage.removeItem(key); } catch {}
@@ -54,7 +70,10 @@
         return enabled();
       }});
     window.addEventListener('pagehide',flush);
-    window.addEventListener('storage',ev=>{if(ev.key===key){optedOut=ev.newValue==='1';if(!enabled())clear()}});
+    window.addEventListener('storage',ev=>{
+      if(ev.key===testKey&&ev.newValue==='1'){internal=true;clear()}
+      if(ev.key===key){optedOut=ev.newValue==='1';if(!enabled())clear()}
+    });
     document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
     track('visit');
   } catch {}
